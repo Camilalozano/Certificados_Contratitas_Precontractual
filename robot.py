@@ -22,6 +22,8 @@ import secrets
 import queue
 import re
 import shutil
+import subprocess
+import sys
 import tempfile
 import threading
 import time
@@ -37,6 +39,48 @@ TIEMPO_RESPUESTA = 300   # segundos que el robot espera a la persona
 TIEMPO_ASISTIR = 600     # segundos que espera a que la persona termine en la ventana
 INTERVALO_IMAGEN = 0.4   # segundos entre imágenes de la página en el relevo por enlace
 VENTANA = (700, 900)     # tamaño de la página que ve el robot; la imagen del relevo tiene este tamaño
+
+# Streamlit Community Cloud no incluye Chromium. Se instala al primer uso con la
+# misma versión de Playwright declarada en requirements.txt.
+_CHROMIUM_INSTALL_LOCK = threading.Lock()
+_CHROMIUM_PREPARADO = False
+
+
+def preparar_chromium(p):
+    """Instala Chromium solo si aún no existe en el entorno."""
+    global _CHROMIUM_PREPARADO
+    with _CHROMIUM_INSTALL_LOCK:
+        ejecutable = Path(p.chromium.executable_path)
+        if ejecutable.is_file():
+            _CHROMIUM_PREPARADO = True
+            return
+        if _CHROMIUM_PREPARADO:
+            return
+
+        try:
+            resultado = subprocess.run(
+                [sys.executable, "-m", "playwright", "install", "chromium"],
+                capture_output=True,
+                text=True,
+                timeout=600,
+                check=False,
+            )
+        except subprocess.TimeoutExpired as e:
+            raise RuntimeError(
+                "La descarga de Chromium superó los 10 minutos. Intenta de nuevo más tarde."
+            ) from e
+
+        if resultado.returncode != 0 or not ejecutable.is_file():
+            detalle = (resultado.stderr or resultado.stdout or "").strip()
+            if detalle:
+                detalle = detalle[-1200:]
+            mensaje = "No se pudo instalar Chromium para Playwright."
+            if detalle:
+                mensaje += f" Detalle: {detalle}"
+            raise RuntimeError(mensaje)
+
+        _CHROMIUM_PREPARADO = True
+
 
 
 @dataclass
@@ -620,6 +664,7 @@ ARGS = ["--window-size=1100,950", "--window-position=60,20"]
 
 
 def abrir_chrome(p, perfil: str, visible: bool):
+    preparar_chromium(p)
     """Abre el Google Chrome instalado en el computador (si no existe, el Chromium de Playwright)
     con un perfil temporal y vacío. En ese perfil los PDF se descargan en lugar de abrirse en el
     visor de Chrome, para que el robot pueda guardarlos."""
