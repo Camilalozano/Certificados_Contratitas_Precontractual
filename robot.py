@@ -664,8 +664,7 @@ ARGS = ["--window-size=1100,950", "--window-position=60,20"]
 
 
 def abrir_chrome(p, perfil: str, visible: bool):
-    preparar_chromium(p)
-    """Abre el Google Chrome instalado en el computador (si no existe, el Chromium de Playwright)
+    """Abre Chrome instalado o el Chromium de Playwright
     con un perfil temporal y vacío. En ese perfil los PDF se descargan en lugar de abrirse en el
     visor de Chrome, para que el robot pueda guardarlos."""
     carpeta = Path(perfil) / "Default"
@@ -687,6 +686,9 @@ def abrir_chrome(p, perfil: str, visible: bool):
     try:
         return p.chromium.launch_persistent_context(perfil, channel="chrome", **opciones)
     except Exception:
+        # En Streamlit Cloud no suele haber Chrome del sistema: instala el Chromium
+        # emparejado con Playwright y vuelve a intentar con el navegador incluido.
+        preparar_chromium(p)
         return p.chromium.launch_persistent_context(perfil, **opciones)
 
 
