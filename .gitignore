@@ -1,0 +1,20 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+.pytest_cache/
+
+# Streamlit secrets
+.streamlit/secrets.toml
+
+# Consultas y certificados temporales
+descargas/
+*.pdf
+*.zip
+
+# Sistema operativo / editor
+.DS_Store
+Thumbs.db
+.vscode/
