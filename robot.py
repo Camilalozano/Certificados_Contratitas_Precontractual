@@ -282,9 +282,28 @@ class Robot(threading.Thread):
                             raise Reintentar()
                         raise
 
-                elif accion in ("captcha_imagen", "captcha_pregunta"):
+                elif accion in ("captcha_imagen", "captcha_pregunta", "captcha_adaptable"):
                     intentos += 1
-                    if accion == "captcha_imagen":
+                    tipo_captcha = accion
+
+                    # La Procuraduría puede mostrar su pregunta escrita tradicional o una
+                    # casilla reCAPTCHA. Detectamos la variante presente en la página.
+                    if accion == "captcha_adaptable":
+                        try:
+                            pagina.locator(paso["pregunta"]).first.wait_for(state="visible", timeout=5000)
+                            pagina.locator(paso["campo"]).first.wait_for(state="visible", timeout=1000)
+                            tipo_captcha = "captcha_pregunta"
+                        except PWTimeout:
+                            if not self._relevo(pagina, paso, nombre, pendientes):
+                                raise RuntimeError(
+                                    "Se agotó el tiempo para completar la verificación \"No soy un robot\"."
+                                )
+                            self.eventos.put(Evento("avance", nombre, texto="Generando el certificado"))
+                            self._tiempo(sitio, inicio_paso)
+                            i += 1
+                            continue
+
+                    if tipo_captcha == "captcha_imagen":
                         evento = Evento("captcha", nombre, texto="Escriba el código que aparece en la imagen",
                                         imagen=pagina.locator(paso["imagen"]).first.screenshot())
                     else:
