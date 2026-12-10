@@ -34,7 +34,7 @@ streamlit run app.py
 
 ## Despliegue posterior en Streamlit
 
-En Streamlit Community Cloud, selecciona este repositorio, la rama `main` y el archivo principal `app.py`. El archivo `packages.txt` instala las bibliotecas Linux que necesita Chromium. La primera vez que alguien inicia una consulta automatizada, la aplicación descarga el Chromium compatible; esto puede demorar varios minutos. Playwright está fijado en la versión 1.60.0 porque Community Cloud usa Debian 11 y Playwright dejó de dar soporte a Debian 11 desde la versión 1.61.
+En Streamlit Community Cloud, selecciona este repositorio, la rama `main` y el archivo principal `app.py`. El archivo `packages.txt` instala las bibliotecas Linux que necesita Chromium. La primera vez que alguien inicia una consulta automatizada, si el servidor no tiene Chrome instalado, la aplicación descarga el Chromium compatible; esto puede demorar varios minutos. Playwright está fijado en la versión 1.60.0 porque Community Cloud usa Debian 11 y Playwright dejó de dar soporte a Debian 11 desde la versión 1.61.
 
 La aplicación queda accesible para cualquier persona con el enlace. Como procesa documentos de identidad y fecha de expedición, comparte el enlace solo con las personas autorizadas y prueba el flujo en el entorno desplegado antes de usarlo con contratistas. La automatización también depende del acceso de red a portales externos; cambios en esos sitios pueden requerir actualizar selectores y pasos en `sitios.py`. No se incluye configuración de secretos porque la versión recibida no usa credenciales externas.
 
