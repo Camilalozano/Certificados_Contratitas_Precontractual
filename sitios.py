@@ -69,8 +69,11 @@ SITIOS = [
             {"accion": "ir", "url": "https://apps.procuraduria.gov.co/webcert/inicio.aspx?tpo=2"},
             {"accion": "seleccionar", "selector": "#ddlTipoID", "valor": "{tipo}"},
             {"accion": "escribir", "selector": "#txtNumID", "valor": "{numero}"},
-            # La pregunta cambia cada vez (una suma, una capital, el primer nombre de la persona...).
-            {"accion": "captcha_pregunta", "pregunta": "#lblPregunta", "campo": "#txtRespuestaPregunta"},
+            # El portal puede presentar pregunta escrita o reCAPTCHA, según la sesión.
+            # La app detecta la variante y solicita respuesta o clic humano desde Streamlit.
+            {"accion": "captcha_adaptable", "pregunta": "#lblPregunta", "campo": "#txtRespuestaPregunta",
+             "zona": "iframe[src*='recaptcha/api2/anchor']", "espera": 600,
+             "mensaje": "Marque la casilla \"No soy un robot\". Si aparecen imágenes, complételas aquí mismo; el aplicativo continuará al verificar."},
             # "Generar" lleva a la página "Descargue su certificado" (verpdf.aspx). Si la respuesta
             # no es correcta, esa página no aparece y se pregunta de nuevo.
             {"accion": "clic", "selector": "#btnExportar"},
