@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Vista de verificación</title>
+  <style>
+    html, body { margin: 0; padding: 0; background: transparent; font-family: sans-serif; }
+    #marco { width: 100%; overflow: hidden; }
+    #captura { display: block; max-width: 100%; height: auto; cursor: crosshair; }
+  </style>
+</head>
+<body>
+  <div id="marco"><img id="captura" alt="Vista de la página de verificación"></div>
+  <script>
+    const imagen = document.getElementById("captura");
+    let args = {};
+    let clics = 0;
+    let temporizador = null;
+
+    function enviar(tipo, extras = {}) {
+      window.parent.postMessage({
+        isStreamlitMessage: true,
+        type: tipo,
+        ...extras
+      }, "*");
+    }
+
+    function ajustarAlto() {
+      const alto = Math.max(80, Math.ceil(document.documentElement.scrollHeight));
+      enviar("streamlit:setFrameHeight", {height: alto});
+    }
+
+    function refrescar() {
+      if (!args.archivo) return;
+      const url = new URL(args.archivo, document.baseURI);
+      url.searchParams.set("_", String(Date.now()));
+      imagen.src = url.toString();
+    }
+
+    function renderizar(nuevosArgs) {
+      args = nuevosArgs || {};
+      const ancho = Number(args.ancho) || 1000;
+      document.getElementById("marco").style.maxWidth = ancho + "px";
+      refrescar();
+      clearInterval(temporizador);
+      const intervalo = Math.max(250, Number(args.intervalo) || 400);
+      temporizador = setInterval(refrescar, intervalo);
+      ajustarAlto();
+    }
+
+    imagen.addEventListener("load", ajustarAlto);
+    imagen.addEventListener("click", (evento) => {
+      const caja = imagen.getBoundingClientRect();
+      if (!caja.width || !caja.height) return;
+      const x = Math.round((evento.clientX - caja.left) * imagen.naturalWidth / caja.width);
+      const y = Math.round((evento.clientY - caja.top) * imagen.naturalHeight / caja.height);
+      clics += 1;
+      enviar("streamlit:setComponentValue", {
+        value: {x, y, n: clics, t: Date.now()},
+        dataType: "json"
+      });
+    });
+    window.addEventListener("message", (evento) => {
+      const mensaje = evento.data || {};
+      if (mensaje.type === "streamlit:render") renderizar(mensaje.args);
+    });
+    enviar("streamlit:componentReady", {apiVersion: 1});
+    enviar("streamlit:setFrameHeight", {height: 80});
+  </script>
+</body>
+</html>
